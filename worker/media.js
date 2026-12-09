@@ -3,7 +3,7 @@ const folders = new Set([
     'DesktopDev/POS/', 'DesktopDev/Tabulation/', 'DesktopDev/Payroll/',
     'DesktopDev/DTR/', 'DesktopDev/ComputerizedAccountingSystem/', 'WebDev/Scheduling/', 'WebDev/HelpSystem/', 'GameDev/Karting/',
     'AndroidDev/Gibberish/', 'GraphicsDesign/Malabago/',
-    'GraphicsDesign/Council/', 'GraphicsDesign/Arise/'
+    'GraphicsDesign/Council/', 'GraphicsDesign/Arise/', 'Certificate/'
 ]);
 const cors = {
     'Access-Control-Allow-Origin': '*',

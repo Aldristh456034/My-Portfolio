@@ -240,6 +240,7 @@ async function getR2ProjectImages(folder) {
         let inlineY = 0;
 
         let imageToken = 0;
+        let certViewer = null; // { images, index } when the viewer shows certificates
         let currentCard = null;
         let currentImageIndex = 0;
         let currentImages = [];
@@ -408,6 +409,65 @@ async function getR2ProjectImages(folder) {
             viewerImg.removeAttribute('src');
             resetView();
             setActiveTool(null);
+            if (certViewer) {
+                certViewer = null;
+                if (!modalOverlay.classList.contains('active')) document.body.style.overflow = '';
+            }
+        }
+
+        // ----- Certificates viewer (reuses the same click / zoom popup) -----
+        function showCert(i) {
+            const n = certViewer.images.length;
+            certViewer.index = (i + n) % n;
+            viewerImg.src = certViewer.images[certViewer.index];
+            resetView();
+        }
+
+        function stepCert(d) {
+            if (certViewer) showCert(certViewer.index + d);
+        }
+
+        function openCertViewer(images, index) {
+            certViewer = { images, index };
+            viewerPrev.hidden = viewerNext.hidden = images.length < 2;
+            showCert(index);
+            viewer.classList.add('active');
+            viewer.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            viewerClose.focus({ preventScroll: true });
+        }
+
+        async function setupCertificates() {
+            const section = document.getElementById('certificatesSection');
+            const navLink = document.getElementById('navCertificates');
+            const grid = document.getElementById('certGrid');
+            if (!section || !grid) return;
+            try {
+                const images = await getR2ProjectImages('Certificate/');
+                if (!images.length) return; // no certificates in R2: keep section hidden
+                images.forEach((url, i) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'cert-item card';
+                    btn.setAttribute('aria-label', 'View certificate ' + (i + 1));
+                    const thumb = document.createElement('div');
+                    thumb.className = 'cert-thumb skeleton';
+                    const img = document.createElement('img');
+                    img.loading = 'lazy';
+                    img.alt = 'Certificate ' + (i + 1);
+                    img.addEventListener('load', () => thumb.classList.remove('skeleton'));
+                    img.addEventListener('error', () => btn.remove());
+                    img.src = url;
+                    thumb.appendChild(img);
+                    btn.appendChild(thumb);
+                    btn.addEventListener('click', () => openCertViewer(images, i));
+                    grid.appendChild(btn);
+                });
+                section.hidden = false;
+                if (navLink) navLink.hidden = false;
+            } catch (error) {
+                console.error('Unable to load certificates:', error);
+            }
         }
 
         // ----- Inline zoom (same dialog, no popup) -----
@@ -539,12 +599,18 @@ async function getR2ProjectImages(folder) {
 
         viewerPrev.addEventListener('click', function(e) {
             e.stopPropagation();
-            prevImage();
+            if (certViewer) stepCert(-1); else prevImage();
         });
 
         viewerNext.addEventListener('click', function(e) {
             e.stopPropagation();
-            nextImage();
+            if (certViewer) stepCert(1); else nextImage();
+        });
+
+        // Double-click (or double-tap) toggles zoom at the pointer.
+        viewerStage.addEventListener('dblclick', function(e) {
+            const p = stagePoint(e);
+            setScale(viewScale > 1 ? 1 : 2.5, p.x, p.y);
         });
 
         viewer.addEventListener('click', function(e) {
@@ -597,6 +663,14 @@ async function getR2ProjectImages(folder) {
         });
         
         document.addEventListener('keydown', function(e) {
+            if (certViewer && viewer.classList.contains('active')) {
+                if (e.key === 'Escape') closeViewer();
+                else if (e.key === 'ArrowRight') stepCert(1);
+                else if (e.key === 'ArrowLeft') stepCert(-1);
+                else if (e.key === '+' || e.key === '=') setScale(viewScale * 1.25, 0, 0);
+                else if (e.key === '-') setScale(viewScale / 1.25, 0, 0);
+                return;
+            }
             if (!modalOverlay.classList.contains('active')) return;
             if (viewer.classList.contains('active')) {
                 if (e.key === 'Escape') closeViewer();
@@ -610,6 +684,8 @@ async function getR2ProjectImages(folder) {
             if (e.key === 'ArrowRight') nextImage();
             if (e.key === 'ArrowLeft') prevImage();
         });
+
+        setupCertificates();
 
         console.log('✅ Modal ready!');
     }
