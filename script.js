@@ -17,7 +17,8 @@ async function getR2ProjectImages(folder) {
     if (!folder) return [];
     if (!projectImageCache.has(folder)) {
         const request = fetch(R2_API_URL + '/api/images?prefix=' + encodeURIComponent(folder), {
-            signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(15000),
+            cache: 'no-cache'
         }).then(async response => {
             if (!response.ok) throw new Error('R2 folder request failed: ' + response.status);
             const data = await response.json();

@@ -38,7 +38,7 @@ export default {
                     return number(a) - number(b) || a.localeCompare(b);
                 });
                 return respond(request.method === 'HEAD' ? null : JSON.stringify({ images }), 200, {
-                    'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60'
+                    'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache'
                 });
             }
             if (!url.pathname.startsWith('/images/')) return respond('Not found', 404);
@@ -53,7 +53,8 @@ export default {
             object.writeHttpMetadata(headers);
             headers.set('Content-Type', /\.png$/i.test(key) ? 'image/png' : /\.jpe?g$/i.test(key) ? 'image/jpeg' : `image/${key.split('.').pop().toLowerCase()}`);
             headers.set('ETag', object.httpEtag);
-            headers.set('Cache-Control', 'public, max-age=3600');
+            // no-cache = always revalidate with the ETag: re-uploads show immediately, unchanged images cost only a 304.
+            headers.set('Cache-Control', 'no-cache');
             headers.set('Content-Length', String(object.size));
             if (request.headers.get('If-None-Match') === object.httpEtag) {
                 headers.delete('Content-Length');
